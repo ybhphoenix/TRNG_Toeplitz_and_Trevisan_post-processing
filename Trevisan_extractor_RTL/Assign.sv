@@ -9,6 +9,6 @@ module Assign #(
         if(reset)
             out <= {L{1'b0}};
         else
-            out <= in
+            out <= in;
     end
 endmodule
