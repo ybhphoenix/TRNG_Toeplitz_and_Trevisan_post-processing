@@ -67,7 +67,7 @@ The SystemVerilog source code is located in the `Toeplitz/src/` directory.
 
 **The structure of RTL source code is shown as follows:**
 
-![image-20250714212111641](C:\Users\21023\AppData\Roaming\Typora\typora-user-images\image-20250714212111641.png)
+<img width="1422" height="649" alt="image" src="https://github.com/user-attachments/assets/55da039d-a177-4c7a-939e-730fc546cffe" />
 
 **All modules are described as follows:**
 
@@ -169,5 +169,6 @@ Please contact Yifan Dang ([dangyf24@mails.tsinghua.edu.cn](mailto:mazh24@mails.
 ## 📄 License
 
 Copyright (c) 2025, Yifan Dang, Leibo Liu. All rights reserved.
+
 
 Please see the `LICENSE.md` file for further license instructions.
