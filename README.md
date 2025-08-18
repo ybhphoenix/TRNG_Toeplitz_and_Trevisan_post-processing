@@ -122,7 +122,7 @@ The SystemVerilog source code is located in the `Trevisan/src/` directory.
 
 **The structure of RTL source code is shown as follows:**
 
-<img src="C:\Users\21023\AppData\Roaming\Typora\typora-user-images\image-20250714212845021.png" alt="image-20250714212845021" style="zoom: 67%;" />
+<img width="1021" height="636" alt="image" src="https://github.com/user-attachments/assets/8d0b88e4-2f20-499f-8d28-8a9aaf6d59e5" />
 
 **All modules are described as follows:**
 
@@ -172,3 +172,4 @@ Copyright (c) 2025, Yifan Dang, Leibo Liu. All rights reserved.
 
 
 Please see the `LICENSE.md` file for further license instructions.
+
