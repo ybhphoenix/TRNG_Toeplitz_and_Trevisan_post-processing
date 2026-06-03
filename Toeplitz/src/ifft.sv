@@ -1,4 +1,4 @@
-module ifft #(parameter M=576,N=768,T=16,K=16) (
+module ifft #(parameter M=2304,N=1728,T=64,K=64) (
     input clk,                          // system clock
     input reset,                        // system reset, active high    
     input [T+K-2:0] mul_fft [M/T-1:0],  // M/T T+K-1-bit frequency domain product results

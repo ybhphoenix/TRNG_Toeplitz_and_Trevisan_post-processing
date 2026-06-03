@@ -1,4 +1,4 @@
-module fifo #(parameter M=576,N=768,T=16,K=16) (
+module fifo #(parameter M=2304,N=1728,T=64,K=64) (
     input clk,reset,
     input [N-1:0] data_input, // N-bit input data
     output reg [M-1:0] data_pre, // the first M-bit of input data 

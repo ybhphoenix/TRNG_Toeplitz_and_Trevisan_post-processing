@@ -1,4 +1,4 @@
-module fft #(parameter M=576,N=768,T=16,K=16) (
+module fft #(parameter M=2304,N=1728,T=64,K=64) (
     input clk,                              // System clock
     input reset,                            // System reset, active high
     input [K-1:0] data_in,                  // K-bit input data, which is the output of the fifo module

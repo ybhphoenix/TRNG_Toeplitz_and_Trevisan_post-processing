@@ -1,4 +1,4 @@
-module sum #(parameter M=576,N=768,T=16,K=16) (
+module sum #(parameter M=2304,N=1728,T=64,K=64) (
     input clk,                   // system clock    
     input reset,                 // system reset, active high
     input [4:0] count,           // count for the number of rounds processed

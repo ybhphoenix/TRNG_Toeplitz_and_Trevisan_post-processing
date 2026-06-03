@@ -1,4 +1,4 @@
-module seed #(parameter M=576,N=768,T=16,K=16) (
+module seed #(parameter M=2304,N=1728,T=64,K=64) (
     input clk,
     input reset,
     output reg [T+K-2:0] sub_matrix
@@ -41,7 +41,7 @@ module seed #(parameter M=576,N=768,T=16,K=16) (
 				XORchain #(.LENGTH(5)) u_XOR(
                     .clk(clk),
                     .en(1'b1),
-					.in ({seed[T+K-2-j],seed[7+j],seed[6+j],seed[1],seed[0]}),
+					.in ({seed[T+K-2-j],seed[7],seed[6],seed[1],seed[0]}),
 					.out(new_seed[j])
 				); 
 			end
