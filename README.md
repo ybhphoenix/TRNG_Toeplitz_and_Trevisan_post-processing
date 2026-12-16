@@ -218,8 +218,7 @@ The SystemVerilog source code is located in the `Trevisan/src/` directory.
    vivado -mode batch -source Trevisan.tcl
    ```
 
-2. The script resolves `src/` and `xdc/Trevisan.xdc` relative to the working directory. It creates `Trevisan/Trevisan.xpr` under that directory and configures `synth_1` and `impl_1`. 
-3. Open the generated project in Vivado. Select **Run Synthesis**, then **Run Implementation**. After routing, select **Open Implemented Design** to inspect timing, utilization, and power.
+2. [`Trevisan.tcl`](Trevisan/Trevisan.tcl) reads the eight source files and [`xdc/Trevisan.xdc`](Trevisan/xdc/Trevisan.xdc). It synthesizes, places, and routes the `Trevisan` design for `xc7a100tcsg324-1`. It writes the utilization, timing, routing, and power reports (`.rpt`) and `summary.txt` to `Trevisan/build/`.
 
 
 ## 📩 Contact
