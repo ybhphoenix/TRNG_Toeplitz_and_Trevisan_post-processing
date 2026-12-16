@@ -151,12 +151,12 @@ The SystemVerilog source code is located in the [`Toeplitz/src/`](Toeplitz/src/)
 
 **All modules are described as follows:**
 
-1. After a synchronous reset (`rst`), supply the 2,303-bit seed through `seed_data` in 36 words, least significant word first. Only the low 63 bits of the final word are used. Hold `seed_valid` and each word until `seed_ready` is high at a rising edge. Deassert `seed_valid` after the last transfer.
-2. The loader forms 35 overlapping windows at 64-bit intervals. For each window, `gf_seed_serial` computes one binary DC term and 18 field elements. The `gf_mul7` instances generate lookup tables for the low four bits and high three bits of each field operand.
-3. The core accepts `in_data` on a rising edge when `in_valid` and `in_ready` are both high. The low 1,728 bits bypass the transforms. The upper 576 bits enter `gf_forward` in nine 64-bit blocks, starting with the least significant block.
-4. Each of the 27 lanes combines two `gf_table` outputs with XOR for each field product. The top module accumulates the contributions of all nine blocks in the frequency domain. The finite-field operations preserve the exact binary matrix product.
-5. Three `gf_inverse` instances recover 192 bits per cycle. The top module assembles nine groups and XORs the result with the bypass data. For a frame accepted at edge $T$, the core asserts `out_valid` and presents `out_data` just after edge $T+23$. The receiver must accept every valid output.
-6. To change the seed, assert `seed_valid` with the first word. The core stops accepting frames and drains the pipeline before accepting that word. Repeat the transfer sequence in step 1. The `seed_applied` pulse marks the first cycle in which the core can accept a frame with the new seed.
+1. The input length is $N=2304$ bits, the output length is $M=1728$ bits, and the seed length is 2,303 bits. The Toeplitz module is the top module.
+2. The gf_forward module performs a 127-point finite-field transform on each of the nine zero-padded 64-bit blocks from the upper 576 input bits.
+3. The gf_seed_serial module computes the spectrum of each of the 35 overlapping 127-bit seed windows, one bit per cycle.
+4. The gf_mul7 module uses the seed spectrum to precompute partial products in $\mathrm{GF}(2^7)$ during each seed update.
+5. The gf_table module stores the partial products. Each of the 27 parallel lanes combines two table outputs with XOR for each field multiplication.
+6. The gf_inverse module recovers 64 bits from an accumulated spectrum. Three instances operate in parallel. The top module combines the assembled result with the lower 1,728 input bits using XOR.
 
 **Note:** The release only contains the core functionality of the Toeplitz extractor and its implementation flow. 
 
