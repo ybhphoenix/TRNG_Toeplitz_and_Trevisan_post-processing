@@ -170,7 +170,7 @@ The SystemVerilog source code is located in the [`Toeplitz/src/`](Toeplitz/src/)
    vivado -mode batch -source Toeplitz.tcl
    ```
 
-2. [`Toeplitz.tcl`](Toeplitz/Toeplitz.tcl) reads the six SystemVerilog source files and [`xdc/Toeplitz.xdc`](Toeplitz/xdc/Toeplitz.xdc). It synthesizes, places, and routes the `Toeplitz` design for `xc7a100tcsg324-1`. It uses out-of-context synthesis and runs physical optimization if setup timing fails after routing.
+2. [`Toeplitz.tcl`](Toeplitz/Toeplitz.tcl) reads the six SystemVerilog source files and [`xdc/Toeplitz.xdc`](Toeplitz/xdc/Toeplitz.xdc). It synthesizes, places, and routes the `Toeplitz` design for `xc7a100tcsg324-1`.
 
 
 
@@ -218,7 +218,7 @@ The SystemVerilog source code is located in the `Trevisan/src/` directory.
    vivado -mode batch -source Trevisan.tcl
    ```
 
-2. [`Trevisan.tcl`](Trevisan/Trevisan.tcl) reads the eight SystemVerilog source files and [`xdc/Trevisan.xdc`](Trevisan/xdc/Trevisan.xdc). It synthesizes, places, and routes the `Trevisan` design for `xc7a100tcsg324-1`. It uses an in-memory project and applies the pin assignments and I/O standards from the XDC file.
+2. [`Trevisan.tcl`](Trevisan/Trevisan.tcl) reads the eight SystemVerilog source files and [`xdc/Trevisan.xdc`](Trevisan/xdc/Trevisan.xdc). It synthesizes, places, and routes the `Trevisan` design for `xc7a100tcsg324-1`. 
 
 
 ## 📩 Contact
