@@ -18,6 +18,7 @@ set_property -dict {PACKAGE_PIN R13 IOSTANDARD LVCMOS33} [get_ports {dataout[7]}
 set_property -dict { PACKAGE_PIN N17   IOSTANDARD LVCMOS33 } [get_ports { reset }]; #IO_L9P_T1_DQS_14 Sch=btnc
 
 
+
 set_property CONFIG_VOLTAGE 3.3 [current_design]
 set_property CFGBVS VCCO [current_design]
 
