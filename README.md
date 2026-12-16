@@ -22,16 +22,12 @@ In cryptographic systems, true random number generation is essential, as a compr
 ```
 .
 ├── Toeplitz/
-│   ├── bitstream_file/ # Bitstream file
 │   ├── src/            # RTL source code
-│   ├── tb/             # Testbench
 │   ├── Toeplitz.tcl    # Tcl file
 │   └── xdc/            # Constraint file
 │
 ├── Trevisan/
-│   ├── bitstream_file/ # Bitstream file
 │   ├── src/            # RTL source code
-│   ├── tb/             # Testbench
 │   ├── Trevisan.tcl    # Tcl file
 │   └── xdc/            # Constraint file
 │
@@ -171,13 +167,8 @@ The SystemVerilog source code is located in the `Toeplitz/src/` directory.
 9. The And module performs bitwise AND operation on two inputs. 
 10. The Assign module assigns the input vector to the output vector when enabled.
 
-**Note:** The main interfaces of my design is clock signal, reset signal, input signal(raw random numbers, which is fixed in simulation architecture), output signal(internal random numbers). We should point out that the open source portion of the code contains only the core functionality of the entropy extractor and not the overall simulation architecture. The PRESENT module used to simulating the generation of the raw random numbers and uart module used to transforming the internal random numbers are excluded is excluded from the open RTL source code. 
+**Note:** We should point out that the open source portion of the code contains only the core functionality of the entropy extractor and not the overall simulation architecture. 
 
-#### 🧪 Testbench
-
-The testbench of this design can be found in ./tb. Since there are not enough input pins on the FPGA to match the input length N, testbench simply applies the clock and reset signals to the design to verify the timing of the extractor. The correct functionality of the design can be verified by simulating the input data on the input ports and adding a uart transfer module to the output ports, and then verifying the correct functionality of the design by statistical randomness test on the PC. 
-
-Specially, users need to use the raw random numbers output by the entropy source as input for post-processing, and connect a commercial UART module to the output end of the post-processing. The UART module transmits the post-processing output data to the computer. Finally, statistical tests are run on the collected data on the computer to verify its randomness. We should point out that the open source portion of the code contains only the core functionality of the post-processing without the other modules for simulation purpose. Therefore, the input module used to simulate the raw random numbers and the UART module used to transmit data are not included in the artifact. 
 
 #### ⚙️ Implementation Flow
 
@@ -261,10 +252,7 @@ Specially, users need to use the raw random numbers output by the entropy source
 
 <img src="Figure/image-20250821194022144.png" alt="image-20250821194022144" style="zoom: 50%;" />
 
-**Other ancillary components are shown as follows:**  
 
-1. A project generation script *Toeplitz.tcl* can be found in ./src to make the FPGA project reproducible.  
-3. A generated bitstream file is also offered in ./bitstream_file.
 
 ### Trevisan Extractor
 
@@ -300,19 +288,9 @@ The SystemVerilog source code is located in the `Trevisan/src/` directory.
 
 **Note:** Similar to the Toeplitz extractor, this code contains only the core functionality.
 
-#### 🧪 Testbench
-
-The testbench in `Trevisan/tb/` is minimal for the same reasons as the Toeplitz extractor. Functional verification should be performed via statistical testing on the hardware output like the Toeplitz extractor.
 
 #### ⚙️ Implementation Flow
-
-The implementation flow is same as the Toeplitz extractor. The performance results of the Trevisan extractor are slightly faster than those reported in the paper, but the area is also slightly larger. This is because we made slight modifications.
-
-**Other ancillary components are shown as follows:**  
-
-1. A project generation script *Trevisan.tcl* can be found in ./src to make the FPGA project reproducible.  
-3. A generated bitstream file is also offered in ./bitstream_file.
-
+The implementation flow is same as the Toeplitz extractor. 
 
 
 ## 📩 Contact
