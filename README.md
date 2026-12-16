@@ -172,87 +172,6 @@ The SystemVerilog source code is located in the `Toeplitz/src/` directory.
 
 #### ⚙️ Implementation Flow
 
-- Open vivado and click on *Create Project*. 
-
-  <img src="Figure/image-20250821174927753.png" alt="image-20250821174927753" style="zoom: 33%;" />
-
-- Click on "Next"
-
-  <img src="Figure/vivado-screen-2.png" alt="Wizard welcome screen" style="zoom: 50%;" />
-
-- Make up a name for the project and pick a location for the project related files. Check the *Create project subdirectory* checkbox. Click next to move on to the next setting.
-
-  <img src="Figure/vivado-screen-3.png" alt="Project name and location" style="zoom:50%;" />
-
--  Next up select *Project Type*. The type to use here is *RTL Project* and also click the *Do not specify sources at this time* checkbox. Then click next.
-
-<img src="Figure/vivado-screen-4.png" alt="Project Type" style="zoom:50%;" />
-
-- The next step is to select the FPGA board to use as target. Locate the two tabs *Parts* and *Boards* and switch to tab *Boards*.
-
-<img src="Figure/vivado-screen-5.png" alt="Default Part" style="zoom:50%;" />
-
-- Project configuration is now completed and you will see a summary of your settings.
-
-<img src="Figure/image-20250821175552941.png" alt="image-20250821175552941" style="zoom:50%;" />
-
-- After a brief pause the GUI starts up and you will be looking at something similar to this.
-
-<img src="Figure/vivado-screen-7.png" alt="The Vivado GUI" style="zoom:50%;" />
-
-- In the *Project Manager* locate the *Sources* pane and right click within it. This brings up a list of choices, click on *Add Sources*. We are going to add a *design source* and click next.
-
-<img src="Figure/vivado-screen-8.png" alt="Add Sources" style="zoom:50%;" />
-
--  Click on the *Add File* button and select all the modules in *./Toeplitz/src*. Then click *Finish* in the *Add Sources* window. 
-
-  <img src="Figure/image-20250821180930834.png" alt="image-20250821180930834" style="zoom:50%;" />
-
-- Click on *Add Sources*. We are going to add constraints and click next.
-
-<img src="Figure/image-20250821181058506.png" alt="image-20250821181058506" style="zoom:50%;" />
-
--  Click on the *Add File* button and select all the constraint file in *./Toeplitz/xdc*. Then click *Finish* in the *Add Sources* window. 
-
-<img src="Figure/image-20250821181220358.png" alt="image-20250821181220358" style="zoom:50%;" />
-
-- Click on *Run Synthesis* and click on OK.
-
-<img src="Figure/image-20250821181312091.png" alt="image-20250821181312091" style="zoom:50%;" />
-
-
-
-- Waiting for circuit synthesis to finish and select *Run Implementation*. Click OK.
-
-<img src="Figure/image-20250821181950908.png" alt="image-20250821181950908" style="zoom:50%;" />
-
--  Click OK.
-
-<img src="Figure/image-20250821181312091.png" alt="image-20250821181312091" style="zoom:50%;" />
-
-- After implementation, click Cancel.
-
-- Check Timing(clock cycle is 4.5 ns in xdc file) and Dynamic Power reports
-
-  <img src="Figure/image-20250821193230932.png" alt="image-20250821193230932" style="zoom:50%;" />
-
-- Click on *Open Implemented Design*
-
-  <img src="Figure/image-20250821193544960.png" alt="image-20250821193544960" style="zoom:50%;" />
-
-- Click on *Report Utilization*
-
-  <img src="Figure/image-20250821193738099.png" alt="image-20250821193738099" style="zoom:50%;" />
-
-- Click on OK
-
-  <img src="Figure/image-20250821193904831.png" alt="image-20250821193904831" style="zoom:50%;" />
-
-- Check Utilization
-
-<img src="Figure/image-20250821194022144.png" alt="image-20250821194022144" style="zoom: 50%;" />
-
-
 
 ### Trevisan Extractor
 
@@ -290,7 +209,6 @@ The SystemVerilog source code is located in the `Trevisan/src/` directory.
 
 
 #### ⚙️ Implementation Flow
-The implementation flow is same as the Toeplitz extractor. 
 
 
 ## 📩 Contact
