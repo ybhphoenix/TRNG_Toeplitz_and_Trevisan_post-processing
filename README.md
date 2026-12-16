@@ -135,15 +135,14 @@ Locate the directory where you installed Vivado and check for this subdirectory 
 
 #### 📜 RTL Source Code
 
-The SystemVerilog source code is located in the [`Toeplitz/src/`](Toeplitz/src/) directory. This implementation uses a modified Toeplitz matrix and a 127-point finite-field transform over $\mathrm{GF}(2^7)$. It accepts a 2,304-bit frame and produces 1,728 bits every nine clock cycles during continuous operation.
-
+The SystemVerilog source code is located in the [`Toeplitz/src/`](Toeplitz/src/) directory. This implementation uses a modified Toeplitz matrix and a 127-point finite-field transform over $\mathrm{GF}(2^7)$. 
 **Modules:**
 
 1. [`Toeplitz.sv`](Toeplitz/src/Toeplitz.sv) controls frame transfers and seed updates, accumulates the spectral products, and assembles the output.
 2. [`gf_forward.sv`](Toeplitz/src/gf_forward.sv) transforms one zero-padded 64-bit input block per cycle.
 3. [`gf_seed_serial.sv`](Toeplitz/src/gf_seed_serial.sv) computes the spectrum of one 127-bit seed window, one bit per cycle.
 4. [`gf_mul7.sv`](Toeplitz/src/gf_mul7.sv) multiplies two field elements modulo $z^7+z+1$ to populate the lookup tables.
-5. [`gf_table.sv`](Toeplitz/src/gf_table.sv) stores seven-bit partial products in a Xilinx `RAM32M` primitive.
+5. [`gf_table.sv`](Toeplitz/src/gf_table.sv) stores seven-bit partial products.
 6. [`gf_inverse.sv`](Toeplitz/src/gf_inverse.sv) recovers the 64 valid output bits from one accumulated spectrum.
 
 **The structure of RTL source code is shown as follows:**
@@ -159,8 +158,7 @@ The SystemVerilog source code is located in the [`Toeplitz/src/`](Toeplitz/src/)
 5. Three `gf_inverse` instances recover 192 bits per cycle. The top module assembles nine groups and XORs the result with the bypass data. For a frame accepted at edge $T$, the core asserts `out_valid` and presents `out_data` just after edge $T+23$. The receiver must accept every valid output.
 6. To change the seed, assert `seed_valid` with the first word. The core stops accepting frames and drains the pipeline before accepting that word. Repeat the transfer sequence in step 1. The `seed_applied` pulse marks the first cycle in which the core can accept a frame with the new seed.
 
-**Note:** The release contains the extractor core and its implementation flow. The application supplies the seed, input frames, and board-level interfaces.
-
+**Note:** The release only contains the core functionality of the Toeplitz extractor and its implementation flow. 
 
 #### ⚙️ Implementation Flow
 
@@ -171,9 +169,8 @@ The SystemVerilog source code is located in the [`Toeplitz/src/`](Toeplitz/src/)
    vivado -mode batch -source Toeplitz.tcl
    ```
 
-2. [`Toeplitz.tcl`](Toeplitz/Toeplitz.tcl) reads the six source files and [`xdc/Toeplitz.xdc`](Toeplitz/xdc/Toeplitz.xdc). It synthesizes the `Toeplitz` core out of context for `xc7a100tcsg324-1`, places and routes the design, and runs physical optimization if setup timing fails. The target period is 4.545 ns. The script saves `build/routed.dcp` at this period.
-3. Check `build/summary.txt` for the timing verdict at the target period and at the estimated setup limit. See `utilization.rpt` and `route_status.rpt` in the same directory for resource use and routing status. The script writes `timing.rpt` and `power.rpt` at the target period, then `timing_limit.rpt` and `power_limit.rpt` at the trial period. Both power reports use Vivado's default switching activity.
-4. For a passing clock period $P$ in ns, the continuous output rate is $1728/(9P) = 192/P$ Gbit/s. A Vivado 2018.3 reference build used 5,969 slices, 15,410 LUTs and 19,132 flip-flops. At 4.431 ns (225.683 MHz), it met timing with zero setup margin. This gives 43.331 Gbit/s at an estimated 1.148 W for the standalone core. To generate a board bitstream, integrate the core into a top-level design with the appropriate I/O constraints.
+2. [`Toeplitz.tcl`](Toeplitz/Toeplitz.tcl) reads the six source files and [`xdc/Toeplitz.xdc`](Toeplitz/xdc/Toeplitz.xdc). It synthesizes the `Toeplitz` core out of context for `xc7a100tcsg324-1`, places and routes the design, and runs physical optimization if setup timing fails. 
+
 
 
 ### Trevisan Extractor
@@ -213,14 +210,14 @@ The SystemVerilog source code is located in the `Trevisan/src/` directory.
 
 #### ⚙️ Implementation Flow
 
-1. Install the Nexys A7-100T board files described above. [`Trevisan.tcl`](Trevisan/Trevisan.tcl) selects `digilentinc.com:nexys-a7-100t:part0:1.3`. Open a Vivado 2018.3 command shell at the repository root and run the following commands.
+1. Open a Vivado 2018.3 command shell at the repository root. Run the following commands.
 
    ```sh
    cd Trevisan
    vivado -mode batch -source Trevisan.tcl
    ```
 
-2. The script resolves `src/` and `xdc/Trevisan.xdc` relative to the working directory. It creates `Trevisan/Trevisan.xpr` under that directory and configures `synth_1` and `impl_1`. It leaves both runs ready to start. To create another project in the same directory, append `-tclargs --project_name Trevisan_2` to the command.
+2. The script resolves `src/` and `xdc/Trevisan.xdc` relative to the working directory. It creates `Trevisan/Trevisan.xpr` under that directory and configures `synth_1` and `impl_1`. 
 3. Open the generated project in Vivado. Select **Run Synthesis**, then **Run Implementation**. After routing, select **Open Implemented Design** to inspect timing, utilization, and power.
 
 
