@@ -135,42 +135,45 @@ Locate the directory where you installed Vivado and check for this subdirectory 
 
 #### 📜 RTL Source Code
 
-The SystemVerilog source code is located in the `Toeplitz/src/` directory.
+The SystemVerilog source code is located in the [`Toeplitz/src/`](Toeplitz/src/) directory. This implementation uses a modified Toeplitz matrix and a 127-point finite-field transform over $\mathrm{GF}(2^7)$. It accepts a 2,304-bit frame and produces 1,728 bits every nine clock cycles during continuous operation.
 
 **Modules:**
 
-1. `Toeplitz.sv`: The top module with parameters N=2304 (input length), M=1728 (output length), T=64 (rows of sub-matrix), and K=64 (columns of sub-matrix).
-2. `seed.sv`: Uses LFSRs to simulate the update of the random seed.
-3. `fifo.sv`: Manages the input stream for processing.
-4. `butterfly.sv` & `fft128.sv`: Core components for the FFT operation.
-5. `fft.sv`: Performs the FFT of the input sub-matrix and sub-vector.
-6. `ifft.sv`: Performs the Inverse FFT of the multiplication results.
-7. `sum.sv`: Accumulates intermediate results to produce the final output.
-8. `XORchain.sv`: Performs a reduction XOR operation on an input vector.
-9. `And.sv`: Performs a bitwise AND operation.
-10. `Assign.sv`: Assigns the input vector to the output vector when enabled.
+1. [`Toeplitz.sv`](Toeplitz/src/Toeplitz.sv) controls frame transfers and seed updates, accumulates the spectral products, and assembles the output.
+2. [`gf_forward.sv`](Toeplitz/src/gf_forward.sv) transforms one zero-padded 64-bit input block per cycle.
+3. [`gf_seed_serial.sv`](Toeplitz/src/gf_seed_serial.sv) computes the spectrum of one 127-bit seed window, one bit per cycle.
+4. [`gf_mul7.sv`](Toeplitz/src/gf_mul7.sv) multiplies two field elements modulo $z^7+z+1$ to populate the lookup tables.
+5. [`gf_table.sv`](Toeplitz/src/gf_table.sv) stores seven-bit partial products in a Xilinx `RAM32M` primitive.
+6. [`gf_inverse.sv`](Toeplitz/src/gf_inverse.sv) recovers the 64 valid output bits from one accumulated spectrum.
 
 **The structure of RTL source code is shown as follows:**
 
-![image-20250714212111641](Figure/image-20250714212111641.png)
+![Toeplitz extractor with a seed loader, 27 parallel lookup lanes, frequency-domain accumulation, three inverse transforms and a bypass path](Figure/toeplitz-architecture.png)
 
 **All modules are described as follows:**
 
-1. parameter N=2304: input length; M=1728: output length; T=64: rows of sub-matrix; K=64: columns of sub-matrix. The Toeplitz module is the top module.
-2. The seed module uses LFSRs to simulate the update of the random seed. As described in the paper, the random seed can be kept constant over $2^{50}$ rounds of post-processing. Every two consistent $m\times k$ sub-matrices have only one subblock of size $t\times k$ that is not the same due to the property of the Toeplitz matrix. Therefore, we only simulate the generation of this subblock of size $t\times k$ in the seed module.
-3. The fifo module takes out the first $m$ bits of the input and transmits them to the sum module. The remaining $n-m$ bits are output to the fft module in chunks of $k$ bits per cycle. 
-4. The butterfly module and fft128 module achieve the FFT with input length of $t+k=128$.
-5. The fft module performs the FFT of the input sub-matrix and input sub-vector and multiplies the transform results.
-6. The ifft module performs the IFFT of the multiplication results.
-7. The sum module accumulates all the intermediate results to get the final output.
-8. The XORchain module performs the reduction XOR operation of all bits in input vector.
-9. The And module performs bitwise AND operation on two inputs. 
-10. The Assign module assigns the input vector to the output vector when enabled.
+1. After a synchronous reset (`rst`), supply the 2,303-bit seed through `seed_data` in 36 words, least significant word first. Only the low 63 bits of the final word are used. Hold `seed_valid` and each word until `seed_ready` is high at a rising edge. Deassert `seed_valid` after the last transfer.
+2. The loader forms 35 overlapping windows at 64-bit intervals. For each window, `gf_seed_serial` computes one binary DC term and 18 field elements. The `gf_mul7` instances generate lookup tables for the low four bits and high three bits of each field operand.
+3. The core accepts `in_data` on a rising edge when `in_valid` and `in_ready` are both high. The low 1,728 bits bypass the transforms. The upper 576 bits enter `gf_forward` in nine 64-bit blocks, starting with the least significant block.
+4. Each of the 27 lanes combines two `gf_table` outputs with XOR for each field product. The top module accumulates the contributions of all nine blocks in the frequency domain. The finite-field operations preserve the exact binary matrix product.
+5. Three `gf_inverse` instances recover 192 bits per cycle. The top module assembles nine groups and XORs the result with the bypass data. For a frame accepted at edge $T$, the core asserts `out_valid` and presents `out_data` just after edge $T+23$. The receiver must accept every valid output.
+6. To change the seed, assert `seed_valid` with the first word. The core stops accepting frames and drains the pipeline before accepting that word. Repeat the transfer sequence in step 1. The `seed_applied` pulse marks the first cycle in which the core can accept a frame with the new seed.
 
-**Note:** We should point out that the open source portion of the code contains only the core functionality of the entropy extractor and not the overall simulation architecture. 
+**Note:** The release contains the extractor core and its implementation flow. The application supplies the seed, input frames, and board-level interfaces.
 
 
 #### ⚙️ Implementation Flow
+
+1. Open a Vivado 2018.3 command shell at the repository root. Run the following commands.
+
+   ```sh
+   cd Toeplitz
+   vivado -mode batch -source Toeplitz.tcl
+   ```
+
+2. [`Toeplitz.tcl`](Toeplitz/Toeplitz.tcl) reads the six source files and [`xdc/Toeplitz.xdc`](Toeplitz/xdc/Toeplitz.xdc). It synthesizes the `Toeplitz` core out of context for `xc7a100tcsg324-1`, places and routes the design, and runs physical optimization if setup timing fails. The target period is 4.545 ns. The script saves `build/routed.dcp` at this period.
+3. Check `build/summary.txt` for the timing verdict at the target period and at the estimated setup limit. See `utilization.rpt` and `route_status.rpt` in the same directory for resource use and routing status. The script writes `timing.rpt` and `power.rpt` at the target period, then `timing_limit.rpt` and `power_limit.rpt` at the trial period. Both power reports use Vivado's default switching activity.
+4. For a passing clock period $P$ in ns, the continuous output rate is $1728/(9P) = 192/P$ Gbit/s. A Vivado 2018.3 reference build used 5,969 slices, 15,410 LUTs and 19,132 flip-flops. At 4.431 ns (225.683 MHz), it met timing with zero setup margin. This gives 43.331 Gbit/s at an estimated 1.148 W for the standalone core. To generate a board bitstream, integrate the core into a top-level design with the appropriate I/O constraints.
 
 
 ### Trevisan Extractor
@@ -209,6 +212,16 @@ The SystemVerilog source code is located in the `Trevisan/src/` directory.
 
 
 #### ⚙️ Implementation Flow
+
+1. Install the Nexys A7-100T board files described above. [`Trevisan.tcl`](Trevisan/Trevisan.tcl) selects `digilentinc.com:nexys-a7-100t:part0:1.3`. Open a Vivado 2018.3 command shell at the repository root and run the following commands.
+
+   ```sh
+   cd Trevisan
+   vivado -mode batch -source Trevisan.tcl
+   ```
+
+2. The script resolves `src/` and `xdc/Trevisan.xdc` relative to the working directory. It creates `Trevisan/Trevisan.xpr` under that directory and configures `synth_1` and `impl_1`. It leaves both runs ready to start. To create another project in the same directory, append `-tclargs --project_name Trevisan_2` to the command.
+3. Open the generated project in Vivado. Select **Run Synthesis**, then **Run Implementation**. After routing, select **Open Implemented Design** to inspect timing, utilization, and power.
 
 
 ## 📩 Contact
