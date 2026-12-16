@@ -2,8 +2,8 @@
 # From a Vivado command shell, run
 #     vivado -mode batch -source Toeplitz.tcl
 #
-# Keep src/ and xdc/ next to this script. The script writes the
-# implementation checkpoints, reports and summary.txt to build/ beside it.
+# Keep src/ and xdc/ next to this script. The script writes five reports
+# and summary.txt to build/ beside it.
 # This is an out-of-context core. A board design must supply its own I/O.
 # Power reports use Vivado default switching activity.
 
@@ -33,16 +33,12 @@ read_xdc $xdc
 synth_design -top Toeplitz -part $part -mode out_of_context \
     -flatten_hierarchy rebuilt -directive RuntimeOptimized \
     -resource_sharing off -no_srlextract
-write_checkpoint -force [file join $out synth.dcp]
-report_utilization -file [file join $out synth_utilization.rpt]
 
 # Keep the XDC as the single source of the implementation clock period.
 set target_ns [get_property PERIOD [get_clocks core]]
 set_param general.maxThreads 3
 opt_design
 place_design
-write_checkpoint -force [file join $out placed.dcp]
-report_timing_summary -max_paths 3 -file [file join $out placed_timing.rpt]
 route_design
 
 # Try post-route physical optimization only while setup timing fails.
@@ -55,11 +51,8 @@ foreach directive {AggressiveExplore Explore} {
     phys_opt_design -directive $directive
 }
 
-# Save the final placement and routing at the original clock period.
-write_checkpoint -force [file join $out routed.dcp]
-report_route_status -file [file join $out route_status.rpt]
+# Report the routed design at the original clock period.
 report_utilization -file [file join $out utilization.rpt]
-report_utilization -hierarchical -hierarchical_depth 3 -file [file join $out hierarchy.rpt]
 report_timing_summary -max_paths 5 -file [file join $out timing.rpt]
 report_power -file [file join $out power.rpt]
 set setup [get_property SLACK [get_timing_paths -setup -max_paths 1]]
@@ -110,8 +103,8 @@ foreach channel [list stdout $summary] {
         [timing_verdict [file join $out timing_limit.rpt]]]
     puts $channel [format "  Output at the trial clock if timing passes = %.3f Gbit/s" \
         [expr {192.0 / $trial_ns}]]
-    puts $channel "See utilization.rpt for resources and route_status.rpt for routing."
+    puts $channel "See utilization.rpt for resource usage."
     puts $channel "Power estimates use default switching activity."
 }
 close $summary
-puts "Reports and checkpoints are in $out"
+puts "Reports are in $out"
