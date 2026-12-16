@@ -136,6 +136,7 @@ Locate the directory where you installed Vivado and check for this subdirectory 
 #### 📜 RTL Source Code
 
 The SystemVerilog source code is located in the [`Toeplitz/src/`](Toeplitz/src/) directory. This implementation uses a modified Toeplitz matrix and a 127-point finite-field transform over $\mathrm{GF}(2^7)$. 
+
 **Modules:**
 
 1. [`Toeplitz.sv`](Toeplitz/src/Toeplitz.sv) controls frame transfers and seed updates, accumulates the spectral products, and assembles the output.
