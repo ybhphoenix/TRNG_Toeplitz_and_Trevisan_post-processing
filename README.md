@@ -152,7 +152,7 @@ The SystemVerilog source code is located in the [`Toeplitz/src/`](Toeplitz/src/)
 **All modules are described as follows:**
 
 1. The input length is $N=2304$ bits, the output length is $M=1728$ bits, and the seed length is 2,303 bits. The Toeplitz module is the top module.
-2. The gf_forward module performs a 127-point finite-field transform on each of the nine zero-padded 64-bit blocks from the upper 576 input bits.
+2. The gf_forward module performs a 127-point finite-field transform on each of the nine 64-bit blocks from the upper 576 input bits.
 3. The gf_seed_serial module computes the spectrum of each of the 35 overlapping 127-bit seed windows, one bit per cycle.
 4. The gf_mul7 module uses the seed spectrum to precompute partial products in $\mathrm{GF}(2^7)$ during each seed update.
 5. The gf_table module stores the partial products. Each of the 27 parallel lanes combines two table outputs with XOR for each field multiplication.
