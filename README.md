@@ -148,7 +148,7 @@ The SystemVerilog source code is located in the [`Toeplitz/src/`](Toeplitz/src/)
 
 **The structure of RTL source code is shown as follows:**
 
-![Toeplitz extractor with a seed loader, 27 parallel lookup lanes, frequency-domain accumulation, three inverse transforms and a bypass path](Figure/toeplitz-architecture.png)
+![Toeplitz extractor with a seed loader, 27 parallel lookup lanes, frequency-domain accumulation, three inverse transforms and a bypass path](Figure/image-20250714212111641.png)
 
 **All modules are described as follows:**
 
