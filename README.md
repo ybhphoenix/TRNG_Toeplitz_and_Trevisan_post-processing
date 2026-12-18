@@ -178,33 +178,31 @@ The SystemVerilog source code is located in the [`Toeplitz/src/`](Toeplitz/src/)
 
 #### 📜 RTL Source Code
 
-The SystemVerilog source code is located in the `Trevisan/src/` directory.
+The SystemVerilog source code is in [`Trevisan/src/`](Trevisan/src/).
 
 **Modules:**
 
-1. `Trevisan.sv`: The top module with parameters N (input length), M (output length), L (seed length of single-bit extractor), and K (seed length of Trevisan extractor).
-2. `seed.sv`: Uses LFSRs to simulate random seed updates.
-3. `weak_design.sv`: Divides the random seed into segments for the extraction process.
-4. `extract.sv`: Connects the single-bit extractors in series.
-5. `datasel.sv`: Selects the appropriate input sequence for the first extraction process.
-6. `dot.sv`: Performs the circular shift inner product.
-7. `XORchain.sv`: Performs a reduction XOR operation.
-8. `Assign.sv`: Assigns the input vector to the output vector when enabled.
+1. [`Trevisan.sv`](Trevisan/src/Trevisan.sv) connects the seed generator, seed selection logic, and parallel single-bit extractors.
+2. [`seed.sv`](Trevisan/src/seed.sv) uses linear feedback shift registers (LFSRs) to simulate seed updates.
+3. [`weak_design.sv`](Trevisan/src/weak_design.sv) registers overlapping seed segments and splits each segment into two fields.
+4. [`extract.sv`](Trevisan/src/extract.sv) registers the selected data for each lane and combines the output bits into one word.
+5. [`datasel.sv`](Trevisan/src/datasel.sv) selects a sequence of input bits with wraparound.
+6. [`dot.sv`](Trevisan/src/dot.sv) computes the binary inner product for one group of data and seed bits.
+7. [`XORchain.sv`](Trevisan/src/XORchain.sv) registers the XOR of its input bits when enabled.
 
 **The structure of RTL source code is shown as follows:**
 
-<img src="Figure/image-20250714212845021.png" alt="image-20250714212111641" style="zoom:67%;" />
+<img src="Figure/image-20250714212845021.png" alt="Trevisan extractor with seed, weak_design, and parallel datasel and dot instances in extract" width="720" />
 
 **All modules are described as follows:**
 
-1. parameter N: input length; M: output length; L: seed length of single-bit extractor; K: seed length of Trevisan extractor. The Trevisan module is the top module.
-2. The seed module uses LFSRs to simulate the update of the random seed. As described in the paper, the random seed can be kept constant over $2^{50}$ rounds of post-processing.
-3. The weak_design module divides the random seed into segments for two extraction processes in each single-bit extractor.
-4. The extract module inputs each segment of the seed to a corresponding single-bit extractor and connects the outputs of each single-bit extractor in series.
-5. The datasel module implements the selection from the input that corresponds to the first extraction process of the single-bit extractor.
-6. The dot module performs the circular shift inner product between the selected sequence and the second section seed. 
-7. The XORchain module performs the reduction XOR operation of all bits in input vector.
-8. The Assign module assigns the input vector to the output vector when enabled.
+1. The top module `Trevisan` uses a fixed $N=512$-bit test input and a $T=1855$-bit seed. Each of the $M=8$ lanes selects $L=229$ input bits.
+2. The `seed` module shifts the seed by ten bits per clock cycle while reset is inactive. As described in the paper, the random seed can be kept constant over $2^{50}$ rounds of post-processing.
+3. The `weak_design` module registers eight 238-bit segments at 231-bit intervals. On the next clock edge, it registers the lower 229 bits as `seed1` and the upper nine bits as `seed2`.
+4. The `extract` module runs eight lanes in parallel. Each lane registers the selected data and rotates it right by one bit before the inner product. The lane combines the partial results with XOR. After two output register stages, `dataout` delivers eight bits per clock cycle.
+5. The `datasel` module uses `seed2` as the starting index. If the selected sequence reaches the end of the input, selection continues at bit 0.
+6. Each lane uses four `dot` instances for groups of 64, 64, 64, and 37 bits. Each instance delays its part of `seed1` by three cycles and registers the XOR of the pairwise AND results.
+7. Each `XORchain` instance computes one feedback bit from five seed bits. It holds its previous output when disabled.
 
 **Note:** Similar to the Toeplitz extractor, this code contains only the core functionality.
 
@@ -218,7 +216,7 @@ The SystemVerilog source code is located in the `Trevisan/src/` directory.
    vivado -mode batch -source Trevisan.tcl
    ```
 
-2. [`Trevisan.tcl`](Trevisan/Trevisan.tcl) reads the eight SystemVerilog source files and [`xdc/Trevisan.xdc`](Trevisan/xdc/Trevisan.xdc). It synthesizes, places, and routes the `Trevisan` design for `xc7a100tcsg324-1`. 
+2. [`Trevisan.tcl`](Trevisan/Trevisan.tcl) reads the eight SystemVerilog files and [`xdc/Trevisan.xdc`](Trevisan/xdc/Trevisan.xdc). It synthesizes, places, and routes the `Trevisan` design for `xc7a100tcsg324-1`. Seven files define modules. [`Assign.sv`](Trevisan/src/Assign.sv) contains only the original comment and remains in the file list for compatibility with the script.
 
 
 ## 📩 Contact
