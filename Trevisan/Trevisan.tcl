@@ -2,8 +2,8 @@
 #     vivado -mode batch -source Trevisan.tcl
 #
 # Keep src/ and xdc/ next to this script. The script writes five reports
-# and summary.txt to build/ beside it. It uses the board pin assignments
-# in the XDC and the default switching activity for power estimates.
+# and summary.txt to build/ beside it. The core has no board pin assignments.
+# Power estimates use the default switching activity.
 
 set root [file dirname [file normalize [info script]]]
 set out [file join $root build]
@@ -41,7 +41,7 @@ for {set i 0} {$i < $::argc} {incr i} {
 }
 
 set inputs {}
-foreach name {XORchain datasel dot extract seed weak_design Trevisan} {
+foreach name {datasel dot Trevisan} {
     lappend inputs [file normalize [file join $origin_dir src $name.sv]]
 }
 set xdc [file normalize [file join $origin_dir xdc Trevisan.xdc]]
@@ -53,16 +53,10 @@ foreach path [concat $inputs [list $xdc]] {
 
 file mkdir $out
 
-# Use the original device, I/O constraints and default implementation settings.
-# The in-memory flow does not generate a project directory or checkpoints.
 create_project $project_name -in_memory -part $part
-set board "digilentinc.com:nexys-a7-100t:part0:1.3"
-if {[llength [get_board_parts -quiet $board]]} {
-    set_property board_part $board [current_project]
-}
 read_verilog -sv $inputs
 read_xdc $xdc
-synth_design -top Trevisan -part $part
+synth_design -top Trevisan -part $part -mode out_of_context
 set target_ns [get_property PERIOD [get_clocks clk]]
 opt_design
 place_design
@@ -108,7 +102,7 @@ proc timing_verdict {path} {
 
 set summary [open [file join $out summary.txt] w]
 foreach channel [list stdout $summary] {
-    puts $channel "Trevisan on $part"
+    puts $channel "Trevisan on $part, out-of-context implementation"
     puts $channel "Nominal clock (timing.rpt and power.rpt)"
     puts $channel [format "  %.3f ns, %.3f MHz, setup %s ns, hold %s ns, %s" \
         $target_ns [expr {1000.0 / $target_ns}] $setup $hold \

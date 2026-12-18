@@ -125,9 +125,9 @@ Both projects are designed for FPGAs using the following development environment
 
 - Complete!
 
-##### Installing the board files
+##### Installing the board files (optional)
 
-There is a little bit of setup needed to get started. This comes in the form of "board files" containing parameters for a particular type of FPGA development board. Digilent provides [board files](https://github.com/Digilent/vivado-boards/archive/master.zip?_ga=2.219089753.1722140106.1606219307-803595090.1598879855) in a github repository.
+Both scripts target the FPGA part directly. You can skip this step unless you plan to use the Nexys A7-100T board preset in a separate project. Digilent provides [board files](https://github.com/Digilent/vivado-boards/archive/master.zip?_ga=2.219089753.1722140106.1606219307-803595090.1598879855) in a github repository.
 
 Locate the directory where you installed Vivado and check for this subdirectory `<Vivado_dir>/<version>/data/boards/board_files`. If you already have a `nexys-a7-100t` sub folder located there, you do not need to do anything. But if not you should grab the board files from Digilent github, unzip the archive and locate `nexys-a7-100t` directory. This directory will be under a subdirectory called `new/board_files`.
 
@@ -178,34 +178,27 @@ The SystemVerilog source code is located in the [`Toeplitz/src/`](Toeplitz/src/)
 
 #### 📜 RTL Source Code
 
-The SystemVerilog source code is in [`Trevisan/src/`](Trevisan/src/).
+The SystemVerilog source code is in [`Trevisan/src/`](Trevisan/src/). The core accepts external data and a complete seed on the same clock edge.
 
 **Modules:**
 
-1. [`Trevisan.sv`](Trevisan/src/Trevisan.sv) connects the seed generator, seed selection logic, and parallel single-bit extractors.
-2. [`seed.sv`](Trevisan/src/seed.sv) uses linear feedback shift registers (LFSRs) to simulate seed updates.
-3. [`weak_design.sv`](Trevisan/src/weak_design.sv) registers overlapping seed segments and splits each segment into two fields.
-4. [`extract.sv`](Trevisan/src/extract.sv) registers the selected data for each lane and combines the output bits into one word.
-5. [`datasel.sv`](Trevisan/src/datasel.sv) selects a sequence of input bits with wraparound.
-6. [`dot.sv`](Trevisan/src/dot.sv) computes the binary inner product for one group of data and seed bits.
-7. [`XORchain.sv`](Trevisan/src/XORchain.sv) registers the XOR of its input bits when enabled.
+1. [`Trevisan.sv`](Trevisan/src/Trevisan.sv) divides the seed into overlapping segments and collects one output bit from each of eight parallel lanes.
+2. [`datasel.sv`](Trevisan/src/datasel.sv) selects a circular window of input bits in stages.
+3. [`dot.sv`](Trevisan/src/dot.sv) computes the binary inner product for one lane.
 
 **The structure of RTL source code is shown as follows:**
 
-<img src="Figure/image-20250714212845021.png" alt="Trevisan extractor with seed, weak_design, and parallel datasel and dot instances in extract" width="720" />
+<img src="Figure/image-20250714212845021.png" alt="Trevisan core with external data and seed inputs and eight parallel datasel and dot lanes" width="720" />
 
 **All modules are described as follows:**
 
-1. The top module `Trevisan` uses a fixed $N=512$-bit test input and a $T=1855$-bit seed. Each of the $M=8$ lanes selects $L=229$ input bits.
-2. The `seed` module shifts the seed by ten bits per clock cycle while reset is inactive. As described in the paper, the random seed can be kept constant over $2^{50}$ rounds of post-processing.
-3. The `weak_design` module registers eight 238-bit segments at 231-bit intervals. On the next clock edge, it registers the lower 229 bits as `seed1` and the upper nine bits as `seed2`.
-4. The `extract` module runs eight lanes in parallel. Each lane registers the selected data and rotates it right by one bit before the inner product. The lane combines the partial results with XOR. After two output register stages, `dataout` delivers eight bits per clock cycle.
-5. The `datasel` module uses `seed2` as the starting index. If the selected sequence reaches the end of the input, selection continues at bit 0.
-6. Each lane uses four `dot` instances for groups of 64, 64, 64, and 37 bits. Each instance delays its part of `seed1` by three cycles and registers the XOR of the pairwise AND results.
-7. Each `XORchain` instance computes one feedback bit from five seed bits. It holds its previous output when disabled.
+1. The top module `Trevisan` samples `datain` ($N=512$ bits) and `total_seed` ($T=1855$ bits) on each rising edge of `clk` when `reset` is low. The seed can stay constant or change with each input word.
+2. Lane $i$ uses 238 seed bits starting at bit $231i$, where $i$ ranges from 0 to 7. The low 229 bits form the mask. The high nine bits give the start index. Adjacent segments share seven bits.
+3. The `datasel` module uses the high eight index bits to select 230 consecutive bits in four stages. Selection continues at bit 0 after bit 511.
+4. The `dot` module uses the low index bit to select one of two adjacent $L=229$-bit words. It rotates the mask left by one bit and computes the binary inner product. This gives the same result as rotating the selected word right by one bit before the inner product.
+5. For a pair sampled at edge $t$, lane $i$ supplies `dataout[i]` just after edge $t+7$. The core then produces $M=8$ bits per cycle.
 
-**Note:** Similar to the Toeplitz extractor, this code contains only the core functionality.
-
+**Note:** A high `reset` on a rising edge clears `dataout` and discards all pending results. The output stays at zero until the first new result arrives. The core has no flow-control signals.
 
 #### ⚙️ Implementation Flow
 
@@ -216,7 +209,7 @@ The SystemVerilog source code is in [`Trevisan/src/`](Trevisan/src/).
    vivado -mode batch -source Trevisan.tcl
    ```
 
-2. [`Trevisan.tcl`](Trevisan/Trevisan.tcl) reads the seven SystemVerilog source files and [`xdc/Trevisan.xdc`](Trevisan/xdc/Trevisan.xdc). It synthesizes, places, and routes the `Trevisan` design for `xc7a100tcsg324-1`.
+2. [`Trevisan.tcl`](Trevisan/Trevisan.tcl) reads the three SystemVerilog source files and [`xdc/Trevisan.xdc`](Trevisan/xdc/Trevisan.xdc). It synthesizes, places, and routes the `Trevisan` core out of context for `xc7a100tcsg324-1` with a 4.300 ns clock. The parent design supplies the clock buffer and the physical I/O connections.
 
 
 ## 📩 Contact
