@@ -41,7 +41,7 @@ for {set i 0} {$i < $::argc} {incr i} {
 }
 
 set inputs {}
-foreach name {Assign XORchain datasel dot extract seed weak_design Trevisan} {
+foreach name {XORchain datasel dot extract seed weak_design Trevisan} {
     lappend inputs [file normalize [file join $origin_dir src $name.sv]]
 }
 set xdc [file normalize [file join $origin_dir xdc Trevisan.xdc]]

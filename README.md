@@ -216,7 +216,7 @@ The SystemVerilog source code is in [`Trevisan/src/`](Trevisan/src/).
    vivado -mode batch -source Trevisan.tcl
    ```
 
-2. [`Trevisan.tcl`](Trevisan/Trevisan.tcl) reads the eight SystemVerilog files and [`xdc/Trevisan.xdc`](Trevisan/xdc/Trevisan.xdc). It synthesizes, places, and routes the `Trevisan` design for `xc7a100tcsg324-1`. Seven files define modules. [`Assign.sv`](Trevisan/src/Assign.sv) contains only the original comment and remains in the file list for compatibility with the script.
+2. [`Trevisan.tcl`](Trevisan/Trevisan.tcl) reads the seven SystemVerilog source files and [`xdc/Trevisan.xdc`](Trevisan/xdc/Trevisan.xdc). It synthesizes, places, and routes the `Trevisan` design for `xc7a100tcsg324-1`.
 
 
 ## 📩 Contact
