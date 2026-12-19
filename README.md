@@ -192,11 +192,11 @@ The SystemVerilog source code is in [`Trevisan/src/`](Trevisan/src/). The core a
 
 **All modules are described as follows:**
 
-1. The top module `Trevisan` samples `datain` ($N=512$ bits) and `total_seed` ($T=1855$ bits) on each rising edge of `clk` when `reset` is low. The seed can stay constant or change with each input word.
-2. Lane $i$ uses 238 seed bits starting at bit $231i$, where $i$ ranges from 0 to 7. The low 229 bits form the mask. The high nine bits give the start index. Adjacent segments share seven bits.
-3. The `datasel` module uses the high eight index bits to select 230 consecutive bits in four stages. Selection continues at bit 0 after bit 511.
-4. The `dot` module uses the low index bit to select one of two adjacent $L=229$-bit words. It rotates the mask left by one bit and computes the binary inner product. This gives the same result as rotating the selected word right by one bit before the inner product.
-5. For a pair sampled at edge $t$, lane $i$ supplies `dataout[i]` just after edge $t+7$. The core then produces $M=8$ bits per cycle.
+1. The top module `Trevisan` samples `datain` ($N=512$ bits) and `total_seed` ($T=d=953$ bits) on each rising edge of `clk` when `reset` is low. The seed can stay constant or change with each input word.
+2. Each lane uses $t=120$ seed bits. Adjacent segments share $W=1$ bit, so lane $i$ starts at bit $119i$ for $0\leq i<8$. The low $L=111$ bits form the mask. The high nine bits give the start index. The total seed length is $d=Mt-(M-1)W=953$ bits.
+3. The `datasel` module uses the upper eight index bits to select a 112-bit `window` in four stages. Selection wraps from bit 511 to bit 0. The module passes the low index bit to `dot` as `odd`.
+4. The `dot` module uses `odd` to select the lower or upper 111 bits of `window`. It rotates the mask left by one bit and computes the binary inner product. This gives the same result as rotating the selected word right by one bit before the inner product.
+5. For a pair sampled at edge $k$, lane $i$ supplies `dataout[i]` just after edge $k+7$. The core then produces $M=8$ bits per cycle.
 
 **Note:** A high `reset` on a rising edge clears `dataout` and discards all pending results. The output stays at zero until the first new result arrives. The core has no flow-control signals.
 

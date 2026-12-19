@@ -1,11 +1,12 @@
-// Trevisan extractor. A frame is sampled on every rising edge with reset low.
-// The word sampled at edge t produces dataout just after edge t+7.
-// A synchronous reset discards all pending words and clears the output.
+// Trevisan extractor with one circular-window inner product per output bit.
+// Sample datain and total_seed together at edge k. The result is valid at
+// edge k+7. A synchronous, active-high reset discards all pending frames.
 module Trevisan #(
-    parameter integer N = 512,
-    parameter integer M = 8,
-    parameter integer L = 229,
-    parameter integer T = 1855
+    parameter integer N = 512,  // Input bits
+    parameter integer M = 8,    // Output bits
+    parameter integer L = 111,  // Mask bits per lane
+    parameter integer W = 1,    // Shared bits between adjacent seed segments
+    parameter integer T = M * (L + $clog2(N)) - (M - 1) * W
 ) (
     input  wire         clk,
     input  wire         reset,
@@ -14,20 +15,20 @@ module Trevisan #(
     output reg  [M-1:0] dataout
 );
 
-    // The weak design uses a stride of ceil(0.97 * CHUNK).
-    localparam integer INDEX  = $clog2(N);
-    localparam integer CHUNK  = L + INDEX;
-    localparam integer STRIDE = (97 * CHUNK + 99) / 100;
+    localparam integer INDEX   = $clog2(N);
+    localparam integer SEGMENT = L + INDEX;
+    localparam integer STRIDE  = SEGMENT - W;
+    localparam integer LATENCY = 7;
 
-    // Offsets address all N data bits. The final lane must fit in T bits.
     generate
-        if ((N < 2) || ((N & (N-1)) != 0) || (M < 1) || (L < 2) || (L > N) ||
-            (T < (M-1) * STRIDE + CHUNK)) begin : invalid_parameters
-            initial $error("Check N (power of two), M, L and the required seed length T.");
+        if ((N < 2) || ((N & (N - 1)) != 0) || (M < 1) || (L < 2) ||
+            (L > N) || (W < 0) || (2 * W > SEGMENT) ||
+            (T != SEGMENT + (M - 1) * STRIDE)) begin : invalid_parameters
+            initial $error("Check the input length, mask length, overlap and total seed length.");
         end
     endgenerate
 
-    // Limit the load on the input registers that drive all eight lanes.
+    // The selectors capture their offsets on the same edge as data_q.
     (* max_fanout = 12 *) reg [N-1:0] data_q;
     wire [M-1:0] results;
 
@@ -37,29 +38,24 @@ module Trevisan #(
     genvar i;
     generate
         for (i = 0; i < M; i = i + 1) begin : lanes
+            // Lane i starts at bit 119*i. The last segment ends at bit 952.
             localparam integer FIRST = i * STRIDE;
             wire [L-1:0]     mask   = total_seed[FIRST +: L];
-            wire [INDEX-1:0] offset = total_seed[FIRST+L +: INDEX];
+            wire [INDEX-1:0] offset = total_seed[FIRST + L +: INDEX];
             wire [L:0]       window;
             wire             odd;
 
-            datasel #(
-                .LENGTH(N),
-                .INDEX (INDEX),
-                .EXTEND(L)
-            ) u_select (
-                .clk     (clk),
-                .datain  (data_q),
-                .seed    (offset),
-                .window  (window),
-                .odd     (odd)
+            datasel #(.N(N), .L(L)) u_select (
+                .clk    (clk),
+                .data_q (data_q),
+                .offset (offset),
+                .window (window),
+                .odd    (odd)
             );
 
-            dot #(
-                .LENGTH(L)
-            ) u_dot (
+            dot #(.L(L)) u_dot (
                 .clk    (clk),
-                .seed   (mask),
+                .mask   (mask),
                 .window (window),
                 .odd    (odd),
                 .out    (results[i])
@@ -67,16 +63,17 @@ module Trevisan #(
         end
     endgenerate
 
-    // Only the validity pipeline and the output require reset. No internal
-    // data can reach the output until a complete frame has traversed the core.
-    reg [6:0] valid;
+    // Reset only the validity pipeline and the output. The first seven
+    // rising edges after reset fill the pipeline and keep dataout at zero.
+    reg [LATENCY-1:0] valid;
+
     always @(posedge clk) begin
         if (reset) begin
             valid   <= '0;
             dataout <= '0;
         end else begin
-            valid   <= {valid[5:0], 1'b1};
-            dataout <= valid[6] ? results : '0;
+            valid   <= {valid[LATENCY-2:0], 1'b1};
+            dataout <= valid[LATENCY-1] ? results : '0;
         end
     end
 

@@ -10,6 +10,7 @@ set out [file join $root build]
 set part xc7a100tcsg324-1
 set origin_dir $root
 set project_name Trevisan
+set frame_cycles 1
 
 # Retain the source path and project name options of the original script.
 if {[info exists ::origin_dir_loc]} {
@@ -57,6 +58,11 @@ create_project $project_name -in_memory -part $part
 read_verilog -sv $inputs
 read_xdc $xdc
 synth_design -top Trevisan -part $part -mode out_of_context
+foreach {bus count} {datain 512 total_seed 953 dataout 8} {
+    if {[llength [get_ports [format {%s[*]} $bus]]] != $count} {
+        error "Unexpected port width for $bus. Expected $count bits."
+    }
+}
 set target_ns [get_property PERIOD [get_clocks clk]]
 opt_design
 place_design
@@ -111,6 +117,8 @@ foreach channel [list stdout $summary] {
     puts $channel [format "  %.3f ns, %.3f MHz, setup %s ns, hold %s ns, %s" \
         $trial_ns [expr {1000.0 / $trial_ns}] $trial_setup $trial_hold \
         [timing_verdict [file join $out timing_limit.rpt]]]
+    puts $channel [format "  Output rate at the setup limit: %.3f Mbit/s" \
+        [expr {8000.0 / ($trial_ns * $frame_cycles)}]]
     puts $channel "See utilization.rpt for resource usage."
     puts $channel "Power estimates use default switching activity."
 }
