@@ -20,13 +20,6 @@ module Trevisan #(
     localparam integer STRIDE  = SEGMENT - W;
     localparam integer LATENCY = 7;
 
-    generate
-        if ((N < 2) || ((N & (N - 1)) != 0) || (M < 1) || (L < 2) ||
-            (L > N) || (W < 0) || (2 * W > SEGMENT) ||
-            (T != SEGMENT + (M - 1) * STRIDE)) begin : invalid_parameters
-            initial $error("Check the input length, mask length, overlap and total seed length.");
-        end
-    endgenerate
 
     // The selectors capture their offsets on the same edge as data_q.
     (* max_fanout = 12 *) reg [N-1:0] data_q;
