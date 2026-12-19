@@ -159,7 +159,7 @@ The SystemVerilog source code is located in the [`Toeplitz/src/`](Toeplitz/src/)
 5. The gf_table module stores the partial products. Each of the 27 parallel lanes combines two table outputs with XOR for each field multiplication.
 6. The gf_inverse module recovers 64 bits from an accumulated spectrum. Three instances operate in parallel. The top module combines the assembled result with the lower 1,728 input bits using XOR.
 
-**Note:** The release only contains the core functionality of the Toeplitz extractor and its implementation flow. 
+**Note:** The release only contains the core functionality of the Toeplitz extractor. 
 
 #### ⚙️ Implementation Flow
 
@@ -178,12 +178,12 @@ The SystemVerilog source code is located in the [`Toeplitz/src/`](Toeplitz/src/)
 
 #### 📜 RTL Source Code
 
-The SystemVerilog source code is in [`Trevisan/src/`](Trevisan/src/). The core accepts external data and a complete seed on the same clock edge.
+The SystemVerilog source code is in [`Trevisan/src/`](Trevisan/src/). 
 
 **Modules:**
 
 1. [`Trevisan.sv`](Trevisan/src/Trevisan.sv) divides the seed into overlapping segments and collects one output bit from each of eight parallel lanes.
-2. [`datasel.sv`](Trevisan/src/datasel.sv) selects a circular window of input bits in stages.
+2. [`datasel.sv`](Trevisan/src/datasel.sv) selects a circular window of input bits.
 3. [`dot.sv`](Trevisan/src/dot.sv) computes the binary inner product for one lane.
 
 **The structure of RTL source code is shown as follows:**
@@ -192,13 +192,12 @@ The SystemVerilog source code is in [`Trevisan/src/`](Trevisan/src/). The core a
 
 **All modules are described as follows:**
 
-1. The top module `Trevisan` samples `datain` ($N=512$ bits) and `total_seed` ($T=d=953$ bits) on each rising edge of `clk` when `reset` is low. The seed can stay constant or change with each input word.
-2. Each lane uses $t=120$ seed bits. Adjacent segments share $W=1$ bit, so lane $i$ starts at bit $119i$ for $0\leq i<8$. The low $L=111$ bits form the mask. The high nine bits give the start index. The total seed length is $d=Mt-(M-1)W=953$ bits.
-3. The `datasel` module uses the upper eight index bits to select a 112-bit `window` in four stages. Selection wraps from bit 511 to bit 0. The module passes the low index bit to `dot` as `odd`.
-4. The `dot` module uses `odd` to select the lower or upper 111 bits of `window`. It rotates the mask left by one bit and computes the binary inner product. This gives the same result as rotating the selected word right by one bit before the inner product.
-5. For a pair sampled at edge $k$, lane $i$ supplies `dataout[i]` just after edge $k+7$. The core then produces $M=8$ bits per cycle.
+1. The top module `Trevisan` samples `datain` and `total_seed` on each rising edge of `clk` when `reset` is low. The seed can stay constant.
+2. The `datasel` module selects a `window` from input bits in four stages. Selection wraps from bit 511 to bit 0. 
+3. The `dot` module computes the binary inner product. 
+4. For a pair sampled at edge $k$, lane $i$ supplies `dataout[i]` after edge $k+7$.
 
-**Note:** A high `reset` on a rising edge clears `dataout` and discards all pending results. The output stays at zero until the first new result arrives. The core has no flow-control signals.
+**Note:** The release only contains the core functionality of the Trevisan extractor. 
 
 #### ⚙️ Implementation Flow
 
@@ -209,8 +208,7 @@ The SystemVerilog source code is in [`Trevisan/src/`](Trevisan/src/). The core a
    vivado -mode batch -source Trevisan.tcl
    ```
 
-2. [`Trevisan.tcl`](Trevisan/Trevisan.tcl) reads the three SystemVerilog source files and [`xdc/Trevisan.xdc`](Trevisan/xdc/Trevisan.xdc). It synthesizes, places, and routes the `Trevisan` core out of context for `xc7a100tcsg324-1` with a 4.300 ns clock. The parent design supplies the clock buffer and the physical I/O connections.
-
+2. [`Trevisan.tcl`](Trevisan/Trevisan.tcl) reads the three SystemVerilog source files and [`xdc/Trevisan.xdc`](Trevisan/xdc/Trevisan.xdc). It synthesizes, places, and routes the `Trevisan` design for `xc7a100tcsg324-1`.
 
 ## 📩 Contact
 
