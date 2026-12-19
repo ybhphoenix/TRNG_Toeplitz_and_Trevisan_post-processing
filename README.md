@@ -31,6 +31,7 @@ In cryptographic systems, true random number generation is essential, as a compr
 │   ├── Trevisan.tcl    # Tcl file
 │   └── xdc/            # Constraint file
 │
+├── Figure/             # Figures folder
 ├── LICENSE.md          # License file
 └── Readme.md           # Project documentation
 ```
